@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="lx04-csrf" content="__LX04_CSRF__">
+  <meta name="color-scheme" content="dark">
+  <title>小爱 AIVS · Web 演示</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="frame topbar-inner">
+      <div class="brand"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span>小爱 <strong>AIVS</strong><small>SDK Web 演示</small></span>
+      </div>
+      <div class="top-status"><span id="connection" class="badge" role="status">读取状态中</span><span id="version" class="version"></span></div>
+    </div>
+  </header>
+
+  <main class="frame layout">
+    <section class="card dialogue" aria-labelledby="dialogue-title">
+      <div class="card-head">
+        <div><h1 id="dialogue-title">小爱对话</h1><p id="current-settings">正在加载设备模型和音色</p></div>
+        <button id="clear-chat" class="quiet" type="button">清空会话</button>
+      </div>
+      <div id="messages" class="messages" role="log" aria-label="对话消息" tabindex="0">
+        <div id="empty-chat" class="empty">
+          <span class="voice-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <p>今天想和小爱聊什么？</p>
+          <small>输入文字，或录一段 1–30 秒的语音。</small>
+        </div>
+      </div>
+      <div class="composer">
+        <form id="chat-form" autocomplete="off">
+          <label for="chat-text" class="sr-only">发送给小爱的文字</label>
+          <textarea id="chat-text" rows="2" maxlength="4000" placeholder="输入消息…" required></textarea>
+          <button id="send-chat" class="primary" type="submit">发送</button>
+        </form>
+        <div class="voice-controls">
+          <button id="record" class="secondary" type="button">开始录音</button>
+          <button id="discard" class="quiet" type="button" hidden>丢弃录音</button>
+          <div id="record-meter" class="record-meter" hidden><time id="record-time">0:00</time>
+            <meter id="level" min="0" max="1" value="0" aria-label="麦克风音量"></meter></div>
+          <button id="stop-audio" class="quiet" type="button" disabled>停止播放</button>
+          <label class="checkbox mute"><input type="checkbox" id="mute-audio"> 静音</label>
+        </div>
+        <p id="dialogue-note" class="notice" role="status"></p>
+        <audio id="player" preload="none"></audio>
+      </div>
+      <details class="diagnostics">
+        <summary>调试与诊断</summary>
+        <p id="event-meta" class="muted">完成一次对话后显示事件统计。</p>
+        <ul id="event-list" class="event-list"></ul>
+      </details>
+    </section>
+
+    <aside class="sidebar" aria-label="设备与账号">
+      <section class="card panel" aria-labelledby="settings-title">
+        <div class="panel-title"><h2 id="settings-title">对话设置</h2></div>
+        <form id="settings-form" autocomplete="off">
+          <div class="field"><label for="model">设备模型</label><select id="model"></select></div>
+          <div class="field" id="custom-field" hidden><label for="custom-model">自定义 model_id</label>
+            <input id="custom-model" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,31}" placeholder="例如 LX04"></div>
+          <p class="hint">仅 LX04 已验证。其他预设或自定义模型可能被云端拒绝。</p>
+          <div class="field"><label for="voice">音色模型</label><select id="voice"></select></div>
+          <div class="field volume-field">
+            <div class="inline spread"><label for="volume">回复音量</label><output id="volume-label" for="volume">默认</output></div>
+            <input type="range" id="volume" min="1" max="100" value="60" disabled>
+          </div>
+          <label class="checkbox"><input type="checkbox" id="default-volume" checked> 使用默认音量</label>
+          <label class="checkbox"><input type="checkbox" id="auto-play" checked> 自动播放语音回复</label>
+          <button class="secondary full" type="submit">保存默认设置</button>
+        </form>
+        <p id="settings-note" class="notice" role="status"></p>
+      </section>
+
+      <section class="card panel" aria-labelledby="account-title">
+        <div class="panel-title"><h2 id="account-title">小米账号</h2><span id="seed" class="small-status">正在检查</span></div>
+        <div class="inline auth-options"><button id="start-qr" class="secondary" type="button">扫码登录</button>
+          <button id="show-password" class="quiet" type="button" aria-controls="password-form" aria-expanded="false">密码登录</button></div>
+        <details class="optional"><summary>设备标识（可选）</summary>
+          <div class="field"><label for="miot-did">miot_did</label>
+            <input id="miot-did" inputmode="numeric" maxlength="24" pattern="[0-9]{1,24}" placeholder="沿用现有设备标识" autocomplete="off"></div>
+        </details>
+        <form id="password-form" class="challenge" hidden autocomplete="off">
+          <div class="field"><label for="username">小米账号</label><input id="username" maxlength="256" autocapitalize="none" required></div>
+          <div class="field"><label for="password">密码</label><input id="password" type="password" maxlength="1024" autocomplete="off" required></div>
+          <button class="primary" type="submit">登录</button>
+        </form>
+        <div id="qr-panel" class="challenge qr-panel" hidden>
+          <img id="qr-image" alt="小米账号登录二维码" width="158" height="158">
+          <p id="qr-hint" class="hint"></p>
+          <p id="qr-countdown" class="muted"></p>
+        </div>
+        <form id="captcha-form" class="challenge" hidden autocomplete="off">
+          <img id="captcha-image" alt="小米账号图形验证码" hidden>
+          <div class="field"><label for="captcha-code">图形验证码</label><input id="captcha-code" maxlength="64" required></div>
+          <button class="primary" type="submit">提交验证码</button>
+        </form>
+        <form id="verify-form" class="challenge" hidden autocomplete="off">
+          <div class="field"><label for="verify-method">二次验证方式</label><select id="verify-method"></select></div>
+          <button id="send-code" class="secondary" type="button">发送验证码</button>
+          <div class="field"><label for="verify-code">短信或邮箱验证码</label><input id="verify-code" maxlength="64" required></div>
+          <button id="verify-submit" class="primary" type="submit" disabled>验证并登录</button>
+        </form>
+        <button id="cancel-login" class="quiet" type="button" hidden>取消登录</button>
+        <p id="auth-note" class="notice" role="status"></p>
+      </section>
+
+      <section class="card panel" aria-labelledby="credentials-title">
+        <div class="panel-title"><h2 id="credentials-title">凭证管理</h2></div>
+        <dl class="credentials">
+          <div><dt>到期时间</dt><dd id="expires">—</dd></div>
+          <div><dt>剩余时间</dt><dd id="remaining">—</dd></div>
+          <div><dt>Access 指纹</dt><dd id="access-fingerprint">—</dd></div>
+          <div><dt>Refresh 指纹</dt><dd id="refresh-fingerprint">—</dd></div>
+        </dl>
+        <div class="credential-actions">
+          <button id="refresh-token" class="secondary" type="button">刷新凭证</button>
+          <button id="issue-token" class="secondary" type="button">重新签发</button>
+          <button id="rotate-device" class="quiet" type="button">轮换虚拟设备</button>
+          <button id="logout" class="quiet danger" type="button">退出登录</button>
+        </div>
+        <p id="credential-note" class="notice" role="status"></p>
+      </section>
+    </aside>
+  </main>
+  <footer class="frame footer">仅限本机访问 · 登录、凭证操作和对话会连接小米服务</footer>
+</body>
+</html>

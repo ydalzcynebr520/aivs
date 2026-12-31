@@ -1,0 +1,10 @@
+{
+  "name": "magpie-plugin-aivs-xiaoai",
+  "version": "1.5.1",
+  "type": "module",
+  "main": "./index.mjs",
+  "magpie": {
+    "name": "小爱同学 AIVS",
+    "summary": "小爱同学 AIVS 供应商：服务器登录页、多设备型号与语音配置，兼容 OpenAI Chat/Responses/TTS、Anthropic Messages、Google Gemini 及 Agent/dsh-Go 下游协议调用"
+  }
+}
