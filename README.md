@@ -41,3 +41,7 @@ node --check .\login_server.mjs
 - [aivs-magpie](aivs-magpie/README.md)
 
 请勿把 `client.json`、`aivs-login-seed.json`、`aivs-sdk-state.json` 或任何真实账号信息提交到仓库或分享到日志。
+
+## 许可证
+
+本项目采用 MIT 许可，见 [LICENSE](LICENSE)；各组件随源码分发的第三方运行库许可见对应目录的 `LICENSES/`。
